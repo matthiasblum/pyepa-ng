@@ -48,7 +48,7 @@ def dna(epa_data: Path) -> dict:
 
 @pytest.fixture(scope="session")
 def epa_ng_cli():
-    epa_ng = os.environ.get("EPA_NG ") or shutil.which("epa-ng")
+    epa_ng = os.environ.get("EPA_NG") or shutil.which("epa-ng")
     if epa_ng is None:
         raise RuntimeError("EPA-ng executable not found. Please install EPA-ng.")
     return epa_ng
