@@ -7,6 +7,7 @@ name = "pyepa-ng"
 version = "0.1.0a0"
 description = "Python bindings for EPA-ng: massively parallel maximum-likelihood phylogenetic placement."
 readme = "README.md"
+authors = [{ name = "Matthias Blum" }]
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
@@ -51,6 +52,26 @@ sdist.exclude = [
     "build",
 ]
 
+# Tracked but matched by EPA-ng's .gitignore, so we need to explicitly include them in the sdist
+sdist.include = ["vendor/epa-ng/test/data/raxml_output.jplace"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.cibuildwheel]
+# Regular (GIL) CPython builds only: the free-threaded cp314t/cp315t are not selected
+build = ["cp312-*", "cp313-*", "cp314-*", "cp315-*"]
+skip = "*-musllinux_* *-win*"
+test-extras = ["test"]
+test-command = "pytest {project}/tests -q"
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+
+[tool.cibuildwheel.linux]
+before-all = "dnf install -y bison flex"
+
+[tool.cibuildwheel.macos]
+before-all = "brew install bison flex libomp"
+# MACOSX_DEPLOYMENT_TARGET is set per runner in .github/workflows/wheels.yml
+environment = { PATH = "$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH", OpenMP_ROOT = "$(brew --prefix libomp)" }
