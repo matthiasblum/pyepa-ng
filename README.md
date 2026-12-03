@@ -6,7 +6,7 @@ A reference (tree + alignment + model) is built once and can then place any numb
 
 ## Installation
 
-### From PyPi
+### From PyPI
 
 ```bash
 pip install pyepa-ng
