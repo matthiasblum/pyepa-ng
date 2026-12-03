@@ -49,8 +49,10 @@ def dna(epa_data: Path) -> dict:
 @pytest.fixture(scope="session")
 def epa_ng_cli():
     epa_ng = os.environ.get("EPA_NG") or shutil.which("epa-ng")
-    if epa_ng is None:
-        raise RuntimeError("EPA-ng executable not found. Please install EPA-ng.")
+    if not epa_ng:
+        pytest.skip("EPA-ng executable not found. Install EPA-ng or set the EPA_NG environment variable.")
+    elif not (os.path.isfile(epa_ng) and os.access(epa_ng, os.X_OK)):
+        pytest.fail(f"{epa_ng!r} is not an executable file.")
     return epa_ng
 
 
