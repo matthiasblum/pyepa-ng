@@ -80,17 +80,50 @@ set(PYEPANG_PLL_INCLUDES
   "${EPA_DIR}/libs/pll-modules/src/tree"
   "${EPA_DIR}/libs/pll-modules/src/util")
 
+# Replace the single occurrence of `needle` by `replacement` in `haystack` (the content of the vendored file `source`)
+function(pyepang_patch haystack source needle replacement)
+  string(FIND "${${haystack}}" "${needle}" _first)
+  string(FIND "${${haystack}}" "${needle}" _last REVERSE)
+  if(_first EQUAL -1 OR NOT _first EQUAL _last)
+    message(FATAL_ERROR "Could not find '${needle}' in ${source}: update the patch in CMakeLists.txt")
+  endif()
+  string(REPLACE "${needle}" "${replacement}" _patched "${${haystack}}")
+  set(${haystack} "${_patched}" PARENT_SCOPE)
+endfunction()
+
 # --------------------------------------------------------------------------------------------------
-#   genesis (utils + sequence modules only, no zlib, threads or OpenMP, as in EPA-ng's build)
+#   genesis (utils + sequence modules only, without zlib, threads or OpenMP
 # --------------------------------------------------------------------------------------------------
 file(GLOB_RECURSE GENESIS_SOURCES CONFIGURE_DEPENDS
   "${EPA_DIR}/libs/genesis/lib/genesis/utils/*.cpp"
   "${EPA_DIR}/libs/genesis/lib/genesis/sequence/*.cpp")
-add_library(pyepang_genesis STATIC ${GENESIS_SOURCES})
+
+# gzip_stream.cpp: without zlib, genesis compiled stub constructors that do not 
+# intialize std:istream base. libstdc++ accepts tgat through a non-standard default constructor, 
+# but libc++ does not. Patch the file to initialise the base explicitly.
+set(_gzip_stream_in "${EPA_DIR}/libs/genesis/lib/genesis/io/gzip_stream.cpp")
+set(_gzip_stream_out "${CMAKE_CURRENT_BINARY_DIR}/patched/io/gzip_stream.cpp")
+list(REMOVE_ITEM GENESIS_SOURCES "${_gzip_stream_in}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_gzip_stream_in}")
+file(READ "${_gzip_stream_in}" _gzip_stream)
+foreach(_ctor
+    "GzipIStream::GzipIStream( std::istream&, bool, std::size t )"
+    "GzipIStream::GzipIStream( std::streambuf*, bool, std::size t )")
+  pyepang_patch(_gzip_stream "${_gzip_stream_in}" "${_ctor}\n{" "${_ctor}\n    : std::istream( nullptr )\n{")
+endforeach()
+pyepang_patch(_gzip_stream "${_gzip_stream_in}"
+  "    : StrictFStreamHolder<StrictIFStream>( \"\", std::ios_base::binary )\n{"
+  "    : StrictFStreamHolder<StrictIFStream>( \"\", std::ios_base::binary )\n,    std::istream( nullptr )\n{")
+file(WRITE "${_gzip_stream_out}.tmp" "${_gzip_stream}")
+configure_file("${_gzip_stream_out}.tmp" "${_gzip_stream_out}" COPYONLY)
+
+add_library(pyepang_genesis STATIC ${GENESIS_SOURCES}, "${_gzip_stream_out}")
 target_include_directories(pyepang_genesis PUBLIC "${EPA_DIR}/libs/genesis/lib")
 target_link_libraries(pyepang_genesis PUBLIC Threads::Threads)
-# genesis v0.26 relies on <limits> being included transitively, which newer libstdc++ no longer does.
-target_compile_options(pyepang_genesis PRIVATE -w -include limits)
+# genesis v0.26 relies on <limits> and <type_traits> being included transitively, 
+# which newer libstdc++ and libc++ no longer do.
+target_compile_options(pyepang_genesis PRIVATE
+  -w "SHELL:-include limits" "SHELL:-include type_traits")
 
 # --------------------------------------------------------------------------------------------------
 #   EPA-ng core (everything except the CLI and the translation units we override)
@@ -107,14 +140,9 @@ set(_file_io_out "${CMAKE_CURRENT_BINARY_DIR}/patched/io/file_io.cpp")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_file_io_in}")
 file(READ "${_file_io_in}" _file_io)
 if(PYEPANG_SIMD_RATE_SCALERS)
-  set(_needle "attributes = PLL_ATTRIB_RATE_SCALERS;")
-  string(FIND "${_file_io}" "${_needle}" _pos)
-  if(_pos EQUAL -1)
-    message(FATAL_ERROR "Could not find '${_needle}' in ${_file_io_in}: update the patch in CMakeLists.txt")
-  endif()
-  string(REPLACE "${_needle}"
-    "attributes |= PLL_ATTRIB_RATE_SCALERS; /* pyepang: keep SIMD bits */"
-    _file_io "${_file_io}")
+  pyepang_patch(_file_io "${_file_io_in}"
+    "attributes = PLL_ATTRIB_RATE_SCALERS;"
+    "attributes |= PLL_ATTRIB_RATE_SCALERS; /* pyepang: keep SIMD bits */")
 endif()
 file(WRITE "${_file_io_out}.tmp" "${_file_io}")
 configure_file("${_file_io_out}.tmp" "${_file_io_out}" COPYONLY)
@@ -130,7 +158,8 @@ target_include_directories(pyepang_core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/src/cpp"
   ${PYEPANG_PLL_INCLUDES})
 target_compile_definitions(pyepang_core PUBLIC "EPA_VERSION=\"${PYEPANG_EPA_VERSION}\"")
-target_compile_options(pyepang_core PRIVATE -w)
+# EPA-ng uses std:back_inserter without including <iterator> (which libc++ doesn't seem to like).
+target_compile_options(pyepang_core PRIVATE -w "SHELL:-include iterator")
 target_link_libraries(pyepang_core PUBLIC pyepang_genesis ${PLLMODULES_LIBRARIES} m)
 if(PYEPANG_OPENMP AND OpenMP_CXX_FOUND)
   target_compile_definitions(pyepang_core PUBLIC __OMP)
