@@ -32,6 +32,8 @@ dependencies = []
 test = ["pytest>=7"]
 
 [project.urls]
+Repository = "https://github.com/matthiasblum/pyepa-ng"
+Issues = "https://github.com/matthiasblum/pyepa-ng/issues"
 EPA-ng = "https://github.com/pierrebarbera/epa-ng"
 
 [tool.scikit-build]
