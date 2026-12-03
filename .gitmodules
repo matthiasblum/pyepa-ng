@@ -1,0 +1,3 @@
+[submodule "vendor/epa-ng"]
+	path = vendor/epa-ng
+	url = https://github.com/pierrebarbera/epa-ng
