@@ -69,7 +69,7 @@ def _as_sequences(obj: SequencesLike, what: str) -> list[tuple[str, str]]:
     for item in items:
         try:
             name, seq = item
-        except TypeError, ValueError:
+        except (TypeError, ValueError):
             raise TypeError(
                 f"{what} must be a FASTA path, a mapping or (name, sequence) pairs"
             ) from None

@@ -49,7 +49,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # abort the interpreter, so inputs are validated in src/cpp instead and asserts are compiled out.
 add_compile_definitions(NDEBUG)
 
-find_package(Python 3.14 REQUIRED COMPONENTS Interpreter Development.Module)
+find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development.Module)
 find_package(pybind11 CONFIG REQUIRED)
 find_package(Threads REQUIRED)
 
