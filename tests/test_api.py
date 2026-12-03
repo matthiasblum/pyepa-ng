@@ -8,11 +8,7 @@ import pyepang
 
 @pytest.fixture(scope="module")
 def aa_ref(aa):
-    return pyepang.Reference(
-        aa["tree"],
-        aa["alignment"],
-        aa["model"]
-    )
+    return pyepang.Reference(aa["tree"], aa["alignment"], aa["model"])
 
 
 def placements(result):
@@ -41,7 +37,7 @@ def test_result_structure(aa, aa_ref):
         assert lwrs == sorted(lwrs, reverse=True)
         assert sum(lwrs) == pytest.approx(1.0, abs=0.1)
         assert pq.best == pq.placements[0]
-        assert 0<= pq.best.edge_num < aa_ref.num_branches
+        assert 0 <= pq.best.edge_num < aa_ref.num_branches
 
 
 def test_input_types_are_equivalent(aa, aa_ref):
@@ -54,11 +50,11 @@ def test_input_types_are_equivalent(aa, aa_ref):
 
 def test_newick_string_and_mapping_reference(aa, aa_ref):
     ref = pyepang.Reference(
-        aa["tree"].read_text(),
-        dict(pyepang.read_fasta(aa["alignment"])),
-        "WAG"
+        aa["tree"].read_text(), dict(pyepang.read_fasta(aa["alignment"])), "WAG"
     )
-    assert placements(ref.place(aa["queries"])) == placements(aa_ref.place(aa["queries"]))
+    assert placements(ref.place(aa["queries"])) == placements(
+        aa_ref.place(aa["queries"])
+    )
 
 
 def test_batch_independence(aa, aa_ref):
@@ -85,7 +81,11 @@ def test_concurrent_python_threads(aa, dna):
     tasks = [(refs[i % 2], [aa, dna][i % 2]["queries"]) for i in range(8)]
     sequential = [placements(r.place(q, threads=1)) for r, q in tasks]
     with ThreadPoolExecutor(max_workers=4) as executor:
-        concurrent  = list(executor.map(lambda task: placements(task[0].place(task[1], threads=1)), tasks))
+        concurrent = list(
+            executor.map(
+                lambda task: placements(task[0].place(task[1], threads=1)), tasks
+            )
+        )
 
     assert sequential == concurrent
 
@@ -139,7 +139,10 @@ def test_fixed_heuristic_requires_threshold(aa, aa_ref):
     [
         ({"heuristic": "magic"}, "heuristic must be one of"),
         ({"heuristic_threshold": 2.0}, r"heuristic_threshold must be within \[0, 1\]"),
-        ({"filter_min": 5, "filter_max": 2}, "filter_min and filter_max must satisfy 1 <= min <= max"),
+        (
+            {"filter_min": 5, "filter_max": 2},
+            "filter_min and filter_max must satisfy 1 <= min <= max",
+        ),
         ({"chunk_size": 0}, "chunk_size must be positive"),
         ({"masking": "everything"}, "masking must be one of"),
     ],
@@ -171,14 +174,18 @@ def test_unaligned_reference(aa):
 def test_polytomy(aa):
     records = pyepang.read_fasta(aa["alignment"])
     names = [name for name, _ in records]
-    tree = "".join([
-        "(",
-        ",".join(f"{n}:0.1" for n in names[:4]),
-        ",(",
-        ",".join(f"{n}:0.1" for n in names[4:]),
-        "):0.1);",
-    ])
-    with pytest.raises(ValueError, match=r"EPA-ng requires a fully resolved \(bifurcating\) tree"):
+    tree = "".join(
+        [
+            "(",
+            ",".join(f"{n}:0.1" for n in names[:4]),
+            ",(",
+            ",".join(f"{n}:0.1" for n in names[4:]),
+            "):0.1);",
+        ]
+    )
+    with pytest.raises(
+        ValueError, match=r"EPA-ng requires a fully resolved \(bifurcating\) tree"
+    ):
         pyepang.Reference(tree, records, "WAG")
 
 
