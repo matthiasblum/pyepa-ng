@@ -1,5 +1,8 @@
 import json
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,8 +15,10 @@ EPA_DATA = ROOT / "vendor" / "epa-ng" / "test" / "data"
 @pytest.fixture(scope="session")
 def epa_data() -> Path:
     if not EPA_DATA.is_dir():
-        raise RuntimeError(f"EPA-ng test data not found at {EPA_DATA}. "
-                           f"Run `git submodule update --init --recursive`.")
+        raise RuntimeError(
+            f"EPA-ng test data not found at {EPA_DATA}. "
+            f"Run `git submodule update --init --recursive`."
+        )
     return EPA_DATA
 
 
@@ -27,7 +32,7 @@ def aa(epa_data: Path, tmp_path_factory) -> dict:
         "tree": tree,
         "alignment": epa_data / "AA_aln.fasta",
         "queries": epa_data / "AA_query.fasta",
-        "model": "WAG"
+        "model": "WAG",
     }
 
 
@@ -37,5 +42,36 @@ def dna(epa_data: Path) -> dict:
         "tree": epa_data / "ref.tre",
         "alignment": epa_data / "aln.fasta",
         "queries": epa_data / "query.fasta",
-        "model": "GTR+G"
+        "model": "GTR+G",
     }
+
+
+@pytest.fixture(scope="session")
+def epa_ng_cli():
+    epa_ng = os.environ.get("EPA_NG ") or shutil.which("epa-ng")
+    if epa_ng is None:
+        raise RuntimeError("EPA-ng executable not found. Please install EPA-ng.")
+    return epa_ng
+
+
+@pytest.fixture
+def run_cli(epa_ng_cli, tmp_path):
+    counter = iter(range(10**6))
+
+    def run(tree, alignment, queries, model, *args):
+        outdir = tmp_path / f"run_{next(counter)}"
+        outdir.mkdir()
+        cmd = [
+            epa_ng_cli,
+            "--redo",
+            "--tree", str(tree),
+            "--ref-msa", str(alignment),
+            "--query", str(queries),
+            "--model", model,
+            "--outdir", str(outdir),
+            *args
+        ]
+        subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return json.loads((outdir / "epa_result.jplace").read_text())
+
+    return run
