@@ -73,5 +73,5 @@ before-all = "dnf install -y bison flex"
 
 [tool.cibuildwheel.macos]
 before-all = "brew install bison flex libomp"
-# MACOSX_DEPLOYMENT_TARGET is set per runner in .github/workflows/wheels.yml
+# MACOSX_DEPLOYMENT_TARGET is set per runner in .github/workflows/publish.yml
 environment = { PATH = "$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$PATH", OpenMP_ROOT = "$(brew --prefix libomp)" }
