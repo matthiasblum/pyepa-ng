@@ -29,3 +29,13 @@ def aa(epa_data: Path, tmp_path_factory) -> dict:
         "queries": epa_data / "AA_query.fasta",
         "model": "WAG"
     }
+
+
+@pytest.fixture(scope="session")
+def dna(epa_data: Path) -> dict:
+    return {
+        "tree": epa_data / "ref.tre",
+        "alignment": epa_data / "aln.fasta",
+        "queries": epa_data / "query.fasta",
+        "model": "GTR+G"
+    }
