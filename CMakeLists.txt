@@ -101,14 +101,14 @@ file(GLOB_RECURSE GENESIS_SOURCES CONFIGURE_DEPENDS
 # gzip_stream.cpp: without zlib, genesis compiled stub constructors that do not 
 # intialize std:istream base. libstdc++ accepts tgat through a non-standard default constructor, 
 # but libc++ does not. Patch the file to initialise the base explicitly.
-set(_gzip_stream_in "${EPA_DIR}/libs/genesis/lib/genesis/io/gzip_stream.cpp")
-set(_gzip_stream_out "${CMAKE_CURRENT_BINARY_DIR}/patched/io/gzip_stream.cpp")
+set(_gzip_stream_in "${EPA_DIR}/libs/genesis/lib/genesis/utils/io/gzip_stream.cpp")
+set(_gzip_stream_out "${CMAKE_CURRENT_BINARY_DIR}/patched/genesis/gzip_stream.cpp")
 list(REMOVE_ITEM GENESIS_SOURCES "${_gzip_stream_in}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_gzip_stream_in}")
 file(READ "${_gzip_stream_in}" _gzip_stream)
 foreach(_ctor
-    "GzipIStream::GzipIStream( std::istream&, bool, std::size t )"
-    "GzipIStream::GzipIStream( std::streambuf*, bool, std::size t )")
+    "GzipIStream::GzipIStream( std::istream&, bool, std::size_t )"
+    "GzipIStream::GzipIStream( std::streambuf*, bool, std::size_t )")
   pyepang_patch(_gzip_stream "${_gzip_stream_in}" "${_ctor}\n{" "${_ctor}\n    : std::istream( nullptr )\n{")
 endforeach()
 pyepang_patch(_gzip_stream "${_gzip_stream_in}"
@@ -117,7 +117,7 @@ pyepang_patch(_gzip_stream "${_gzip_stream_in}"
 file(WRITE "${_gzip_stream_out}.tmp" "${_gzip_stream}")
 configure_file("${_gzip_stream_out}.tmp" "${_gzip_stream_out}" COPYONLY)
 
-add_library(pyepang_genesis STATIC ${GENESIS_SOURCES}, "${_gzip_stream_out}")
+add_library(pyepang_genesis STATIC ${GENESIS_SOURCES} "${_gzip_stream_out}")
 target_include_directories(pyepang_genesis PUBLIC "${EPA_DIR}/libs/genesis/lib")
 target_link_libraries(pyepang_genesis PUBLIC Threads::Threads)
 # genesis v0.26 relies on <limits> and <type_traits> being included transitively, 
