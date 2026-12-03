@@ -1,4 +1,4 @@
-name: Wheels
+name: Publish
 
 on:
   workflow_dispatch:
