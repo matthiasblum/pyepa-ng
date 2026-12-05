@@ -124,7 +124,8 @@ Reference::Reference(const std::string& tree_path, const SeqList& alignment,
       throw std::invalid_argument{"Duplicate reference sequence name: '" + entry.first + "'"};
     }
     for (std::size_t i = 0; i < width; ++i) {
-      const auto c = static_cast<unsigned char>(std::toupper(entry.second[i]));
+      const auto c =
+          static_cast<unsigned char>(std::toupper(static_cast<unsigned char>(entry.second[i])));
       if (charmap[c] == 0) {
         throw std::invalid_argument{"Reference sequence '" + entry.first +
                                     "' contains the invalid character " + printable(c) +

@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "pyepa-ng"
-version = "0.1.0"
+version = "0.1.1"
 description = "Python bindings for EPA-ng: massively parallel maximum-likelihood phylogenetic placement."
 readme = "README.md"
 authors = [{ name = "Matthias Blum" }]
